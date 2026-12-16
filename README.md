@@ -228,7 +228,29 @@ variable is unset, or Tor Browser is not in `~/tor-browser`, the kiosk uses Chro
    ./scripts/kiosk.sh restart
    ```
 
-To go back to Chromium, remove the `KIOSK_BROWSER` line and restart the kiosk.
+**What it changes in the scripts**
+
+- `kiosk/launch-kiosk.sh`: the `ok` state calls `launch_site()`, which starts Tor Browser
+  full-screen or falls back to `launch_chromium()`. `launch_chromium()` also closes Tor
+  Browser, so an error page is never hidden behind it.
+- `scripts/kiosk.sh`: `stop` closes Tor Browser too (any process named `firefox` or
+  `firefox.real`).
+
+**Going back to Chromium**
+
+```bash
+sed -i '/^KIOSK_BROWSER=/d' ~/.config/labwc/environment
+./scripts/kiosk.sh restart
+```
+
+This is enough: without the variable the kiosk works as before. To also remove Tor
+Browser and its data from the Pi:
+
+```bash
+rm -rf ~/tor-browser ~/tor-browser-linux-aarch64-*.tar.xz
+```
+
+To remove the feature from the code as well, run `git revert 42119e0` in the clone.
 
 Limits: slower video (Tor over the VPN), no DRM, many streaming sites block Tor, logins
 are lost whenever the browser restarts, and the remote's arrow keys don't move the focus
