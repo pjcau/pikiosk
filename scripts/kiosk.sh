@@ -19,6 +19,7 @@ do_stop() {
   pkill -f "$LAUNCHER" 2>/dev/null || true
   pkill -f "$REPO_DIR/wifi-portal/server.py" 2>/dev/null || true
   pkill chromium 2>/dev/null || true
+  pkill -x 'firefox(\.real)?' 2>/dev/null || true
   # Se eravamo nello stato setup l'hotspot è ancora su: spegnilo.
   if [ "$("$REPO_DIR/wifi-portal/hotspot.sh" status 2>/dev/null)" = "on" ]; then
     "$REPO_DIR/wifi-portal/hotspot.sh" down >/dev/null 2>&1 || true

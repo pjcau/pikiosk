@@ -166,6 +166,7 @@ compute_state() {
 launch_chromium() {
   local url=$1
   pkill chromium 2>/dev/null
+  pkill -x 'firefox(\.real)?' 2>/dev/null || true
   sleep 1
   chromium \
     --ozone-platform=wayland \
@@ -181,12 +182,24 @@ launch_chromium() {
     "$url" &
 }
 
+# Target site: Tor Browser if KIOSK_BROWSER=tor, otherwise Chromium.
+launch_site() {
+  local tor="$HOME/tor-browser/Browser/start-tor-browser"
+  if [ "$KIOSK_BROWSER" != "tor" ] || [ ! -x "$tor" ]; then
+    launch_chromium "$URL_SITE"; return
+  fi
+  pkill chromium 2>/dev/null
+  pkill -x 'firefox(\.real)?' 2>/dev/null
+  sleep 3
+  "$tor" --detach --kiosk "$URL_SITE"
+}
+
 apply_state() {
   local state=$1
   case "$state" in
     ok)
       echo "$(date): VPN active, temperature OK → launching site"
-      launch_chromium "$URL_SITE"
+      launch_site
       ;;
     setup)
       echo "$(date): no network → WiFi setup portal"
