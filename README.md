@@ -203,6 +203,37 @@ echo 'URL_SITE=https://example.com' >> ~/.config/labwc/environment
 like the autostart. For a one-off test without touching the file:
 `URL_SITE=https://example.com ./scripts/kiosk.sh restart`.
 
+## Using Tor Browser for the site (optional)
+
+Set `KIOSK_BROWSER=tor` to open the target site in **Tor Browser** instead of Chromium.
+Only the site uses it: WiFi setup and the error pages always use Chromium. If the
+variable is unset, or Tor Browser is not in `~/tor-browser`, the kiosk uses Chromium.
+
+1. Download the Linux **ARM64/aarch64** build (16.0 or later) from
+   <https://www.torproject.org/download/> and extract it in your home, so that
+   `~/tor-browser/Browser/start-tor-browser` exists.
+2. Connect to Tor automatically and allow autoplay:
+
+   ```bash
+   cat > ~/tor-browser/Browser/TorBrowser/Data/Browser/profile.default/user.js <<'EOF'
+   user_pref("torbrowser.settings.quickstart.enabled", true);
+   user_pref("media.autoplay.default", 0);
+   EOF
+   ```
+
+3. Enable it and restart the kiosk:
+
+   ```bash
+   echo 'KIOSK_BROWSER=tor' >> ~/.config/labwc/environment
+   ./scripts/kiosk.sh restart
+   ```
+
+To go back to Chromium, remove the `KIOSK_BROWSER` line and restart the kiosk.
+
+Limits: slower video (Tor over the VPN), no DRM, many streaming sites block Tor, logins
+are lost whenever the browser restarts, and the remote's arrow keys don't move the focus
+between links (spatial navigation is a Chromium feature).
+
 ## HDMI audio
 
 The kiosk forces the **HDMI audio sink to 100%** and unmutes it. This is handled by

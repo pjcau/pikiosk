@@ -17,6 +17,7 @@ temperatura ≥ 80°C, ed è controllabile da remoto via **VNC**. Dettagli nel R
 | `install.sh` | Setup (run-in-place): installa solo i file `/etc` e aggancia l'autostart al clone |
 | `kiosk/launch-kiosk.sh` | Macchina a stati (`temp`>`setup`>`recon`>`vpn`>`ok`): VPN, temperatura, audio HDMI 100%, preferenza ethernet, avvio portal WiFi |
 | `URL_SITE` (env) | Sito mostrato dal kiosk; default BBC One iPlayer. Permanente in `~/.config/labwc/environment` (letto anche da `kiosk.sh start`); una tantum `URL_SITE=... ./scripts/kiosk.sh restart` |
+| `KIOSK_BROWSER` (env) | `tor` = il sito si apre in Tor Browser (`~/tor-browser`, `launch_site()`); altrimenti Chromium. Setup WiFi e pagine di errore usano sempre Chromium. Stesso file di `URL_SITE` |
 | `kiosk/*-error.html` / `temp-warning.html` | Pagine di errore mostrate dal kiosk |
 | `kiosk/focus-ring/` | Estensione Chromium locale (bordo di focus grande). **Non attiva**: Chromium 154 ignora `--load-extension` |
 | `config/labwc-rc.xml` | `rc.xml` di labwc **senza keybind** (Back deve arrivare a Chromium); sovrascrive la vecchia versione col keybind `wtype` |
