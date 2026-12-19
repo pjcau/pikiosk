@@ -191,11 +191,14 @@ tor_running() { pgrep -x 'firefox(\.real)?' >/dev/null; }
 # Prepares Tor Browser for the kiosk: auto-connect, autoplay, and the cf-retry
 # extension (kiosk/cf-retry). Tor Browser always runs in private browsing, so the
 # extension is installed by policy with private_browsing allowed; unsigned, hence
-# xpinstall.signatures.required=false. Rebuilt on every launch (run-in-place).
+# xpinstall.signatures.required=false. Rebuilt on every launch (run-in-place); the
+# version is in the file name so a new version changes install_url and reinstalls.
 setup_tor_browser() {
-  local xpi="$HOME/.cache/pikiosk/cf-retry.xpi"
+  local ver xpi
+  ver=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$SCRIPT_DIR/cf-retry/manifest.json")
+  xpi="$HOME/.cache/pikiosk/cf-retry-$ver.xpi"
   mkdir -p "$(dirname "$xpi")" "$TOR_BROWSER/distribution"
-  rm -f "$xpi"
+  rm -f "$HOME"/.cache/pikiosk/cf-retry*.xpi
   ( cd "$SCRIPT_DIR/cf-retry" && python3 -m zipfile -c "$xpi" manifest.json background.js cf-retry.js )
   cat > "$TOR_BROWSER/TorBrowser/Data/Browser/profile.default/user.js" <<EOF
 user_pref("torbrowser.settings.quickstart.enabled", true);
@@ -248,6 +251,16 @@ apply_state() {
   esac
 }
 
+# Sleep LOOP_INTERVAL, but wake up early (5s checks) if Tor Browser exits while
+# showing the site, so a Cloudflare block restarts the kiosk without delay.
+loop_sleep() {
+  local i
+  for (( i = 0; i < LOOP_INTERVAL; i += 5 )); do
+    sleep 5
+    [ "$CURRENT_STATE" = "ok" ] && use_tor && ! tor_running && return
+  done
+}
+
 # Update the uplink / VPN-down counters used by compute_state's debounce & grace.
 update_counters() {
   if have_network; then
@@ -268,7 +281,7 @@ apply_state "$CURRENT_STATE"
 
 # ── Monitoring loop ───────────────────────────────────────────────────────────
 while true; do
-  sleep "$LOOP_INTERVAL"
+  loop_sleep
   # Keep HDMI audio pinned at 100% (survives reconnects / profile changes).
   set_hdmi_volume
 
@@ -280,8 +293,8 @@ while true; do
 
   NEW_STATE=$(compute_state)
 
-  # Tor Browser gone while showing the site: closed by cf-retry (still blocked by
-  # Cloudflare) or crashed → restart the whole kiosk (new Tor circuits).
+  # Tor Browser gone while showing the site: closed by cf-retry (Cloudflare block
+  # page) or crashed → restart the whole kiosk (new Tor circuits).
   if [ "$NEW_STATE" = "ok" ] && [ "$CURRENT_STATE" = "ok" ] && use_tor && ! tor_running; then
     echo "$(date): Tor Browser not running → kiosk restart"
     setsid "$REPO_DIR/scripts/kiosk.sh" restart >> /tmp/kiosk.log 2>&1 < /dev/null &
