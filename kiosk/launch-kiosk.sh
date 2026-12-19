@@ -5,7 +5,7 @@
 #   temp   — temperature >= threshold        → temperature warning page
 #   setup  — no physical uplink / manual flag → WiFi setup portal (+ hotspot)
 #   vpn    — uplink present but VPN down       → VPN error page
-#   ok     — VPN up, temperature OK            → target site
+#   ok     — VPN up, temperature OK            → target site (Tor Browser if installed)
 # Rechecks every 30s and switches automatically. Also forces HDMI audio to 100%
 # and prefers Ethernet over WiFi.
 #
@@ -182,16 +182,44 @@ launch_chromium() {
     "$url" &
 }
 
-# Target site: Tor Browser if KIOSK_BROWSER=tor, otherwise Chromium.
+# Tor Browser is used for the target site when installed in ~/tor-browser, unless
+# KIOSK_BROWSER=chromium. WiFi setup and error pages always use Chromium.
+TOR_BROWSER="$HOME/tor-browser/Browser"
+use_tor() { [ "${KIOSK_BROWSER:-tor}" = "tor" ] && [ -x "$TOR_BROWSER/start-tor-browser" ]; }
+tor_running() { pgrep -x 'firefox(\.real)?' >/dev/null; }
+
+# Prepares Tor Browser for the kiosk: auto-connect, autoplay, and the cf-retry
+# extension (kiosk/cf-retry). Tor Browser always runs in private browsing, so the
+# extension is installed by policy with private_browsing allowed; unsigned, hence
+# xpinstall.signatures.required=false. Rebuilt on every launch (run-in-place).
+setup_tor_browser() {
+  local xpi="$HOME/.cache/pikiosk/cf-retry.xpi"
+  mkdir -p "$(dirname "$xpi")" "$TOR_BROWSER/distribution"
+  rm -f "$xpi"
+  ( cd "$SCRIPT_DIR/cf-retry" && python3 -m zipfile -c "$xpi" manifest.json background.js cf-retry.js )
+  cat > "$TOR_BROWSER/TorBrowser/Data/Browser/profile.default/user.js" <<EOF
+user_pref("torbrowser.settings.quickstart.enabled", true);
+user_pref("media.autoplay.default", 0);
+user_pref("xpinstall.signatures.required", false);
+EOF
+  cat > "$TOR_BROWSER/distribution/policies.json" <<EOF
+{ "policies": { "ExtensionSettings": { "cf-retry@pikiosk": {
+  "installation_mode": "force_installed",
+  "install_url": "file://$xpi",
+  "private_browsing": true } } } }
+EOF
+}
+
+# Opens the target site in Tor Browser or Chromium (see use_tor).
 launch_site() {
-  local tor="$HOME/tor-browser/Browser/start-tor-browser"
-  if [ "$KIOSK_BROWSER" != "tor" ] || [ ! -x "$tor" ]; then
+  if ! use_tor; then
     launch_chromium "$URL_SITE"; return
   fi
   pkill chromium 2>/dev/null
   pkill -x 'firefox(\.real)?' 2>/dev/null
   sleep 3
-  "$tor" --detach --kiosk "$URL_SITE"
+  setup_tor_browser
+  "$TOR_BROWSER/start-tor-browser" --detach --kiosk "$URL_SITE"
 }
 
 apply_state() {
@@ -251,6 +279,14 @@ while true; do
   [ "$CURRENT_STATE" != "setup" ] && prefer_ethernet
 
   NEW_STATE=$(compute_state)
+
+  # Tor Browser gone while showing the site: closed by cf-retry (still blocked by
+  # Cloudflare) or crashed → restart the whole kiosk (new Tor circuits).
+  if [ "$NEW_STATE" = "ok" ] && [ "$CURRENT_STATE" = "ok" ] && use_tor && ! tor_running; then
+    echo "$(date): Tor Browser not running → kiosk restart"
+    setsid "$REPO_DIR/scripts/kiosk.sh" restart >> /tmp/kiosk.log 2>&1 < /dev/null &
+    exit 0
+  fi
   if [ "$NEW_STATE" != "$CURRENT_STATE" ]; then
     [ "$CURRENT_STATE" = "setup" ] && leave_setup
     CURRENT_STATE="$NEW_STATE"
