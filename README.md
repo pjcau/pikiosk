@@ -219,23 +219,23 @@ below, allowed in private browsing because Tor Browser always runs private).
 
 **Cloudflare block page** (`kiosk/cf-retry/`, a small Tor Browser extension): when the
 page says *"Sorry, you have been blocked / You are unable to access"*, the Tor exit IP
-is blocked by Cloudflare. The extension then:
+is blocked by Cloudflare, and reloading keeps the same circuit. So the extension closes
+Tor Browser right away (3s after the page loads); the `launch-kiosk.sh` loop notices
+within ~5s and runs `./scripts/kiosk.sh restart`, and Tor comes back with new circuits
+(a new exit IP). The same restart happens if Tor Browser crashes. If the new IP is
+blocked too, it simply restarts again. Logs: `/tmp/kiosk.log`
+(`Tor Browser not running → kiosk restart`).
 
-1. reloads the page up to **3 times** in a row (5s apart);
-2. if still blocked, shows *"Bloccato da Cloudflare: riavvio del kiosk tra 5 minuti"*;
-3. after **5 minutes** closes Tor Browser. The `launch-kiosk.sh` loop sees Tor Browser
-   gone (within 30s) and runs `./scripts/kiosk.sh restart`: Tor starts again with new
-   circuits, so a new exit IP. Same if Tor Browser crashes.
-
-Reloading alone rarely helps: Tor keeps the same circuit for a site for several minutes,
-so the restart is what changes the IP. Logs: `/tmp/kiosk.log`.
+When you change the extension, bump `version` in `kiosk/cf-retry/manifest.json`: the
+version is in the `.xpi` file name, so Tor Browser reinstalls it.
 
 **What it changes in the scripts**
 
 - `kiosk/launch-kiosk.sh`: `launch_site()` (state `ok`) starts Tor Browser full-screen
   (`use_tor()`, `setup_tor_browser()`) or falls back to `launch_chromium()`, which also
-  closes Tor Browser so an error page is never hidden behind it. The monitor loop
-  restarts the kiosk if Tor Browser is not running while showing the site.
+  closes Tor Browser so an error page is never hidden behind it. While showing the site
+  the monitor loop checks every 5s (`loop_sleep()`) and restarts the kiosk if Tor
+  Browser is not running.
 - `scripts/kiosk.sh`: `stop` closes Tor Browser too (processes named `firefox` or
   `firefox.real`).
 
