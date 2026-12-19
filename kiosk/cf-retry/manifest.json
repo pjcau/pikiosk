@@ -1,11 +1,27 @@
 {
   "manifest_version": 2,
   "name": "pikiosk Cloudflare retry",
-  "version": "1.0",
-  "description": "Cloudflare block page: 3 reloads, then after 5 minutes closes Tor Browser so the kiosk restarts it with a new circuit.",
-  "browser_specific_settings": { "gecko": { "id": "cf-retry@pikiosk" } },
-  "background": { "scripts": ["background.js"] },
+  "version": "1.1",
+  "description": "Cloudflare block page: closes Tor Browser so the kiosk restarts it with a new Tor circuit.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cf-retry@pikiosk"
+    }
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
   "content_scripts": [
-    { "matches": ["<all_urls>"], "js": ["cf-retry.js"], "run_at": "document_idle" }
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "cf-retry.js"
+      ],
+      "run_at": "document_idle"
+    }
   ]
 }
