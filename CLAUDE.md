@@ -17,7 +17,8 @@ temperatura ≥ 80°C, ed è controllabile da remoto via **VNC**. Dettagli nel R
 | `install.sh` | Setup (run-in-place): installa solo i file `/etc` e aggancia l'autostart al clone |
 | `kiosk/launch-kiosk.sh` | Macchina a stati (`temp`>`setup`>`recon`>`vpn`>`ok`): VPN, temperatura, audio HDMI 100%, preferenza ethernet, avvio portal WiFi |
 | `URL_SITE` (env) | Sito mostrato dal kiosk; default BBC One iPlayer. Permanente in `~/.config/labwc/environment` (letto anche da `kiosk.sh start`); una tantum `URL_SITE=... ./scripts/kiosk.sh restart` |
-| `KIOSK_BROWSER` (env) | `tor` = il sito si apre in Tor Browser (`~/tor-browser`, `launch_site()`); altrimenti Chromium. Setup WiFi e pagine di errore usano sempre Chromium. Stesso file di `URL_SITE` |
+| `KIOSK_BROWSER` (env) | Browser del sito: **Tor Browser di default se installato** in `~/tor-browser` (`use_tor()`/`launch_site()`), `chromium` per forzare Chromium. Setup WiFi e pagine di errore usano sempre Chromium. Stesso file di `URL_SITE` |
+| `kiosk/cf-retry/` | Estensione Tor Browser: su "Sorry, you have been blocked" (Cloudflare) ricarica 3 volte, poi dopo 5 min chiude Tor Browser e il loop di `launch-kiosk.sh` fa `kiosk.sh restart` (nuovo circuito Tor). Installata via `policies.json` da `setup_tor_browser()` (permesso navigazione privata, non firmata) |
 | `kiosk/*-error.html` / `temp-warning.html` | Pagine di errore mostrate dal kiosk |
 | `kiosk/focus-ring/` | Estensione Chromium locale (bordo di focus grande). **Non attiva**: Chromium 154 ignora `--load-extension` |
 | `config/labwc-rc.xml` | `rc.xml` di labwc **senza keybind** (Back deve arrivare a Chromium); sovrascrive la vecchia versione col keybind `wtype` |

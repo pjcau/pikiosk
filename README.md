@@ -203,54 +203,56 @@ echo 'URL_SITE=https://example.com' >> ~/.config/labwc/environment
 like the autostart. For a one-off test without touching the file:
 `URL_SITE=https://example.com ./scripts/kiosk.sh restart`.
 
-## Using Tor Browser for the site (optional)
+## Tor Browser for the site (default when installed)
 
-Set `KIOSK_BROWSER=tor` to open the target site in **Tor Browser** instead of Chromium.
-Only the site uses it: WiFi setup and the error pages always use Chromium. If the
-variable is unset, or Tor Browser is not in `~/tor-browser`, the kiosk uses Chromium.
+If **Tor Browser** is installed in `~/tor-browser`, the kiosk opens the target site in it
+instead of Chromium. WiFi setup and the error pages always use Chromium. If Tor Browser
+is not installed, or `KIOSK_BROWSER=chromium` is set, the kiosk uses Chromium.
 
-1. Download the Linux **ARM64/aarch64** build (16.0 or later) from
-   <https://www.torproject.org/download/> and extract it in your home, so that
-   `~/tor-browser/Browser/start-tor-browser` exists.
-2. Connect to Tor automatically and allow autoplay:
+**Install** the Linux **ARM64/aarch64** build (16.0 or later) from
+<https://www.torproject.org/download/>, extract it in your home (so that
+`~/tor-browser/Browser/start-tor-browser` exists) and run `./scripts/kiosk.sh restart`.
+Nothing else to configure: at every launch `setup_tor_browser()` in `launch-kiosk.sh`
+writes the profile's `user.js` (automatic Tor connection, autoplay, unsigned extensions
+allowed) and `~/tor-browser/Browser/distribution/policies.json` (installs the extension
+below, allowed in private browsing because Tor Browser always runs private).
 
-   ```bash
-   cat > ~/tor-browser/Browser/TorBrowser/Data/Browser/profile.default/user.js <<'EOF'
-   user_pref("torbrowser.settings.quickstart.enabled", true);
-   user_pref("media.autoplay.default", 0);
-   EOF
-   ```
+**Cloudflare block page** (`kiosk/cf-retry/`, a small Tor Browser extension): when the
+page says *"Sorry, you have been blocked / You are unable to access"*, the Tor exit IP
+is blocked by Cloudflare. The extension then:
 
-3. Enable it and restart the kiosk:
+1. reloads the page up to **3 times** in a row (5s apart);
+2. if still blocked, shows *"Bloccato da Cloudflare: riavvio del kiosk tra 5 minuti"*;
+3. after **5 minutes** closes Tor Browser. The `launch-kiosk.sh` loop sees Tor Browser
+   gone (within 30s) and runs `./scripts/kiosk.sh restart`: Tor starts again with new
+   circuits, so a new exit IP. Same if Tor Browser crashes.
 
-   ```bash
-   echo 'KIOSK_BROWSER=tor' >> ~/.config/labwc/environment
-   ./scripts/kiosk.sh restart
-   ```
+Reloading alone rarely helps: Tor keeps the same circuit for a site for several minutes,
+so the restart is what changes the IP. Logs: `/tmp/kiosk.log`.
 
 **What it changes in the scripts**
 
-- `kiosk/launch-kiosk.sh`: the `ok` state calls `launch_site()`, which starts Tor Browser
-  full-screen or falls back to `launch_chromium()`. `launch_chromium()` also closes Tor
-  Browser, so an error page is never hidden behind it.
-- `scripts/kiosk.sh`: `stop` closes Tor Browser too (any process named `firefox` or
+- `kiosk/launch-kiosk.sh`: `launch_site()` (state `ok`) starts Tor Browser full-screen
+  (`use_tor()`, `setup_tor_browser()`) or falls back to `launch_chromium()`, which also
+  closes Tor Browser so an error page is never hidden behind it. The monitor loop
+  restarts the kiosk if Tor Browser is not running while showing the site.
+- `scripts/kiosk.sh`: `stop` closes Tor Browser too (processes named `firefox` or
   `firefox.real`).
 
 **Going back to Chromium**
 
 ```bash
 sed -i '/^KIOSK_BROWSER=/d' ~/.config/labwc/environment
+echo 'KIOSK_BROWSER=chromium' >> ~/.config/labwc/environment
 ./scripts/kiosk.sh restart
 ```
 
-This is enough: without the variable the kiosk works as before. To also remove Tor
-Browser and its data from the Pi:
+To also remove Tor Browser and its data from the Pi (then the kiosk uses Chromium even
+without the variable):
 
 ```bash
-rm -rf ~/tor-browser ~/tor-browser-linux-aarch64-*.tar.xz
+rm -rf ~/tor-browser ~/tor-browser-linux-aarch64-*.tar.xz ~/.cache/pikiosk
 ```
-
-To remove the feature from the code as well, run `git revert 42119e0` in the clone.
 
 Limits: slower video (Tor over the VPN), no DRM, many streaming sites block Tor, logins
 are lost whenever the browser restarts, and the remote's arrow keys don't move the focus
