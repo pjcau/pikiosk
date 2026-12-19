@@ -188,7 +188,8 @@ TOR_BROWSER="$HOME/tor-browser/Browser"
 use_tor() { [ "${KIOSK_BROWSER:-tor}" = "tor" ] && [ -x "$TOR_BROWSER/start-tor-browser" ]; }
 tor_running() { pgrep -x 'firefox(\.real)?' >/dev/null; }
 
-# Prepares Tor Browser for the kiosk: auto-connect, autoplay, and the cf-retry
+# Prepares Tor Browser for the kiosk: auto-connect, autoplay, no letterboxing (the
+# page fills the TV instead of a white frame around it), and the cf-retry
 # extension (kiosk/cf-retry). Tor Browser always runs in private browsing, so the
 # extension is installed by policy with private_browsing allowed; unsigned, hence
 # xpinstall.signatures.required=false. Rebuilt on every launch (run-in-place); the
@@ -204,6 +205,7 @@ setup_tor_browser() {
 user_pref("torbrowser.settings.quickstart.enabled", true);
 user_pref("media.autoplay.default", 0);
 user_pref("xpinstall.signatures.required", false);
+user_pref("privacy.resistFingerprinting.letterboxing", false);
 EOF
   cat > "$TOR_BROWSER/distribution/policies.json" <<EOF
 { "policies": { "ExtensionSettings": { "cf-retry@pikiosk": {
