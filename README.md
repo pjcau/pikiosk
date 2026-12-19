@@ -226,6 +226,20 @@ within ~5s and runs `./scripts/kiosk.sh restart`, and Tor comes back with new ci
 blocked too, it simply restarts again. Logs: `/tmp/kiosk.log`
 (`Tor Browser not running → kiosk restart`).
 
+**TV-remote navigation** (`kiosk/cf-retry/remote-nav.js`, same extension): Firefox has
+no spatial navigation (`--enable-spatial-navigation` is Chromium-only), so in Tor Browser
+the arrows would only scroll. The extension adds it, in every frame:
+
+- **arrows** focus the nearest link/button in that direction, with a thick yellow ring;
+  if there is nothing in that direction the key does its default (the page scrolls);
+- **OK** activates the focused element (also `div[role=button]`-style controls);
+- **Play/Pause, Stop, ⏩/⏪** drive the page's `<video>`/`<audio>` directly (toggle,
+  pause, +10s/-10s), also inside cross-origin iframe players;
+- from inside an iframe, when nothing is left in that direction, the move continues in
+  the page around it.
+
+Text fields keep the arrows for the cursor. Back is left to Tor Browser.
+
 When you change the extension, bump `version` in `kiosk/cf-retry/manifest.json`: the
 version is in the `.xpi` file name, so Tor Browser reinstalls it.
 
@@ -255,8 +269,8 @@ rm -rf ~/tor-browser ~/tor-browser-linux-aarch64-*.tar.xz ~/.cache/pikiosk
 ```
 
 Limits: slower video (Tor over the VPN), no DRM, many streaming sites block Tor, logins
-are lost whenever the browser restarts, and the remote's arrow keys don't move the focus
-between links (spatial navigation is a Chromium feature).
+are lost whenever the browser restarts, and the remote navigation only works inside web
+pages (not in Tor Browser's own menus).
 
 ## HDMI audio
 

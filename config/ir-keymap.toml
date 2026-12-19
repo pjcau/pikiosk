@@ -6,6 +6,8 @@
 # drives the kiosk like a smart TV: arrows move focus, OK activates, Back goes
 # back in the browser history.
 # KEY_BACK (XF86Back) is handled natively by Chromium as "history back".
+# With Tor Browser (the default when installed) arrows/OK/media keys are handled by
+# the kiosk/cf-retry extension (remote-nav.js): Firefox has no spatial navigation.
 #
 # Media buttons drive the video player WITHOUT needing focus (players usually sit
 # in a cross-origin iframe that spatial navigation can't enter): Chromium handles
