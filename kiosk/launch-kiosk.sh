@@ -199,7 +199,7 @@ setup_tor_browser() {
   xpi="$HOME/.cache/pikiosk/cf-retry-$ver.xpi"
   mkdir -p "$(dirname "$xpi")" "$TOR_BROWSER/distribution"
   rm -f "$HOME"/.cache/pikiosk/cf-retry*.xpi
-  ( cd "$SCRIPT_DIR/cf-retry" && python3 -m zipfile -c "$xpi" manifest.json background.js cf-retry.js )
+  ( cd "$SCRIPT_DIR/cf-retry" && python3 -m zipfile -c "$xpi" manifest.json *.js )
   cat > "$TOR_BROWSER/TorBrowser/Data/Browser/profile.default/user.js" <<EOF
 user_pref("torbrowser.settings.quickstart.enabled", true);
 user_pref("media.autoplay.default", 0);
