@@ -214,7 +214,9 @@ is not installed, or `KIOSK_BROWSER=chromium` is set, the kiosk uses Chromium.
 `~/tor-browser/Browser/start-tor-browser` exists) and run `./scripts/kiosk.sh restart`.
 Nothing else to configure: at every launch `setup_tor_browser()` in `launch-kiosk.sh`
 writes the profile's `user.js` (automatic Tor connection, autoplay, unsigned extensions
-allowed) and `~/tor-browser/Browser/distribution/policies.json` (installs the extension
+allowed, **letterboxing off**: by default Tor Browser rounds the page size and fills the
+rest of the screen with a frame, a 2-3 cm white border on the TV; a full-screen
+1920×1080 browser is a very common size, so turning it off costs little privacy) and `~/tor-browser/Browser/distribution/policies.json` (installs the extension
 below, allowed in private browsing because Tor Browser always runs private).
 
 **Cloudflare block page** (`kiosk/cf-retry/`, a small Tor Browser extension): when the
